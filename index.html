@@ -4,95 +4,269 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a54449">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Christmas Mixer</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-  <span>🎀 SECRET SANTA STUDIO 🎀</span>
-  <h1>Christmas <em>Mixer</em></h1>
-  <p>Little gifts. Big Christmas magic.</p>
+<header class="topbar">
+  <button class="brand" onclick="go('home')">
+    Christmas <i>Mixer</i>
+  </button>
+  <button class="small" onclick="go('vault')">♡ My Vault</button>
 </header>
 
-<main>
-  <section id="welcome" class="paper">
-    <div class="illustration">🎁</div>
-    <h2>Make someone's Christmas!</h2>
-    <p>Mix your gift ideas into something thoughtful,
-       personal and perfectly festive.</p>
-    <button onclick="showPage('home')">Let's get started →</button>
-  </section>
-
-  <section id="home" class="paper hidden">
-    <h2>Hi there! ♡</h2>
-    <p>What are we creating today?</p>
-    <div class="tiles">
-      <button onclick="showPage('mixer')">🎁 Create a Mix</button>
-      <button onclick="loadSaved()">💌 Saved Mixes</button>
-      <button onclick="showPage('vibes')">🎀 Vibe Guide</button>
-      <button onclick="showPage('ideas')">✨ Gift Ideas</button>
+<div class="layout">
+  <aside id="sidebar">
+    <p class="eyebrow">THE SECRET SANTA STUDIO</p>
+    <nav id="navigation"></nav>
+    <div class="sidebar-note">
+      Little gifts.<br>Big Christmas magic.
     </div>
-  </section>
+  </aside>
 
-  <section id="mixer" class="paper hidden">
-    <h2>Create a Gift Mix</h2>
+  <main id="app">
+    <section id="welcome" class="page">
+      <div class="welcome paper">
+        <div id="welcomeArt"></div>
+        <p class="eyebrow">A LITTLE CHRISTMAS MAGIC</p>
+        <h1>Christmas <i>Mixer</i></h1>
+        <p>Thoughtfully gifted, beautifully mixed.</p>
+        <button onclick="startApp()">Unwrap the magic →</button>
+      </div>
+    </section>
 
-    <label>Who is it for?</label>
-    <input id="recipient" placeholder="Their name">
+    <section id="home" class="page hidden">
+      <div class="hero paper">
+        <div>
+          <p class="eyebrow">YOUR CHRISTMAS WORKSHOP</p>
+          <h1>Hello, Secret Santa!</h1>
+          <p>Let's make something wonderfully personal.</p>
+          <button onclick="go('mixer')">Create a Christmas Mix →</button>
+        </div>
+        <div id="heroArt"></div>
+      </div>
+      <h2>Explore the studio</h2>
+      <div id="homeTiles" class="tiles"></div>
+    </section>
 
-    <label>Tell us about them</label>
-    <textarea id="interests"
-      placeholder="Books, art, pink, music, puzzles..."></textarea>
+    <section id="mixer" class="page hidden">
+      <h1>The Mix Maker</h1>
+      <p>Good gifts begin with knowing someone.</p>
 
-    <label>Anything they dislike or cannot use?</label>
-    <input id="dislikes" placeholder="Separate with commas">
+      <div class="two-column">
+        <div class="paper">
+          <h2>01. About your person</h2>
 
-    <label>Budget (₹)</label>
-    <input id="budget" type="number" min="0" placeholder="500">
+          <label for="recipient">Their name or nickname</label>
+          <input id="recipient" placeholder="Secret Santa recipient">
 
-    <label>Your gift ideas</label>
-    <div class="item-entry">
-      <input id="gift" placeholder="Gift name">
-      <input id="price" type="number" min="0" placeholder="₹">
-      <button onclick="addGift()">+</button>
-    </div>
+          <label for="interests">What do they love?</label>
+          <textarea id="interests"
+            placeholder="Fantasy books, art, pink bows, music..."></textarea>
 
-    <div id="giftList"></div>
-    <p id="total">Total: ₹0</p>
+          <div id="interestChips" class="chips"></div>
 
-    <button onclick="mixGifts()">Mix my gifts! ✨</button>
-    <button class="secondary" onclick="showPage('home')">Back</button>
-  </section>
+          <label for="dislikes">Dislikes or things to avoid</label>
+          <textarea id="dislikes"
+            placeholder="Strong fragrances, nuts, glitter..."></textarea>
 
-  <section id="results" class="paper hidden">
-    <h2>Your Christmas Mix!</h2>
-    <div id="recommendations"></div>
-    <button onclick="saveMix()">♡ Save Mix</button>
-    <button class="secondary" onclick="shareMix()">Share Mix</button>
-    <button class="secondary" onclick="showPage('mixer')">Edit Mix</button>
-  </section>
+          <label for="personality">Their personality</label>
+          <select id="personality">
+            <option value="">Choose a personality</option>
+            <option>Creative and imaginative</option>
+            <option>Quiet and thoughtful</option>
+            <option>Energetic and sporty</option>
+            <option>Curious and intellectual</option>
+            <option>Playful and cheerful</option>
+            <option>Practical and organised</option>
+          </select>
 
-  <section id="saved" class="paper hidden">
-    <h2>Your Secret Santa Vault</h2>
-    <div id="savedList"></div>
-    <button onclick="showPage('home')">Back</button>
-  </section>
+          <label for="ageGroup">Age group</label>
+          <select id="ageGroup">
+            <option value="teen">Teen</option>
+            <option value="child">Child</option>
+            <option value="adult">Adult</option>
+          </select>
 
-  <section id="vibes" class="paper hidden">
-    <h2>The Christmas Vibe Guide</h2>
-    <div id="vibeList"></div>
-    <button onclick="showPage('home')">Back</button>
-  </section>
+          <label for="budget">Budget (₹)</label>
+          <input id="budget" type="number" min="0" value="1000">
+        </div>
 
-  <section id="ideas" class="paper hidden">
-    <h2>Little Gift Inspirations</h2>
-    <div id="ideaList"></div>
-    <button onclick="showPage('home')">Back</button>
-  </section>
-</main>
+        <div class="paper">
+          <h2>02. Your gift ideas</h2>
+          <input id="giftName" placeholder="Gift name">
+          <div class="inline">
+            <input id="giftPrice" type="number" min="0" placeholder="Price ₹">
+            <select id="giftCategory"></select>
+          </div>
+          <button onclick="addCustomGift('mix')">+ Add gift</button>
+          <button class="secondary" onclick="openLibrary('mix')">
+            Browse Gift Library
+          </button>
+          <div id="mixItems"></div>
+          <div id="mixBudget"></div>
+          <button onclick="makeMix()">Mix my gifts! ✨</button>
+        </div>
+      </div>
+    </section>
 
-<footer>Made with Christmas magic ♡</footer>
+    <section id="results" class="page hidden">
+      <h1>Your Christmas Mix</h1>
+      <div id="mixResults"></div>
+      <div class="actions">
+        <button onclick="saveMix()">♡ Save Mix</button>
+        <button onclick="sendToBasket()">Send to Basket Studio →</button>
+        <button class="secondary" onclick="go('mixer')">Edit Mix</button>
+        <button class="secondary" onclick="makeMix()">Mix Again</button>
+      </div>
+    </section>
+
+    <section id="basket" class="page hidden">
+      <h1>Basket Studio</h1>
+      <p>Arrange your little collection of happiness.</p>
+
+      <div class="two-column">
+        <div class="paper">
+          <div id="basketPreview"></div>
+
+          <label for="basketType">Container</label>
+          <select id="basketType">
+            <option value="wicker">Classic wicker basket</option>
+            <option value="pink">Pink gift box</option>
+            <option value="green">Green gift box</option>
+            <option value="kraft">Kraft hamper</option>
+          </select>
+
+          <label for="ribbon">Ribbon colour</label>
+          <input id="ribbon" type="color" value="#a54449">
+
+          <label for="basketBudget">Basket budget (₹)</label>
+          <input id="basketBudget" type="number" min="0" value="1000">
+
+          <div id="basketBudgetView"></div>
+          <button onclick="saveBasket()">♡ Save Basket</button>
+          <button class="secondary" onclick="go('wrapping')">
+            Design the wrapping →
+          </button>
+        </div>
+
+        <div class="paper">
+          <h2>Inside your basket</h2>
+          <div id="basketItems"></div>
+
+          <input id="basketGiftName" placeholder="Custom gift">
+          <input id="basketGiftPrice" type="number" min="0" placeholder="Price ₹">
+          <button onclick="addCustomGift('basket')">+ Add custom gift</button>
+          <button class="secondary" onclick="openLibrary('basket')">
+            Browse Gift Library
+          </button>
+          <button class="secondary" onclick="emptyBasket()">Empty basket</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="library" class="page hidden">
+      <h1>The Gift Library</h1>
+      <p id="libraryCount"></p>
+      <div class="paper filters">
+        <input id="search" placeholder="Search books, bows, art...">
+        <select id="categoryFilter"></select>
+        <select id="libraryTarget">
+          <option value="mix">Add to Mix Maker</option>
+          <option value="basket">Add to Basket Studio</option>
+        </select>
+        <input id="maxPrice" type="number" min="0" placeholder="Maximum price ₹">
+      </div>
+      <div id="libraryGrid" class="gift-grid"></div>
+    </section>
+
+    <section id="wrapping" class="page hidden">
+      <h1>Wrapping Studio</h1>
+      <div class="two-column">
+        <div class="paper">
+          <div id="wrappingPreview"></div>
+        </div>
+        <div class="paper">
+          <label for="paperStyle">Wrapping paper</label>
+          <select id="paperStyle">
+            <option value="gingham">Red gingham</option>
+            <option value="cream">Vanilla cream</option>
+            <option value="green">Forest green</option>
+            <option value="kraft">Vintage kraft</option>
+            <option value="pink">Blush pink</option>
+          </select>
+
+          <label for="wrapRibbon">Ribbon</label>
+          <input id="wrapRibbon" type="color" value="#49653c">
+
+          <label for="tagMessage">Gift tag message</label>
+          <textarea id="tagMessage">Made especially for you ♡</textarea>
+
+          <label for="decoration">Decoration</label>
+          <select id="decoration">
+            <option>Holly</option>
+            <option>Stars</option>
+            <option>Hearts</option>
+            <option>None</option>
+          </select>
+
+          <button onclick="saveWrapping()">♡ Save Design</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="vibes" class="page hidden">
+      <h1>The Vibe Finder</h1>
+      <div class="paper">
+        <label for="vibeInput">Describe your person's aesthetic</label>
+        <textarea id="vibeInput"
+          placeholder="Bookish, creative, pastel pink..."></textarea>
+        <button onclick="analyseVibes()">Find their vibe ✨</button>
+        <div id="vibeResults"></div>
+      </div>
+      <div id="vibeCards" class="gift-grid"></div>
+    </section>
+
+    <section id="vault" class="page hidden">
+      <h1>Santa's Vault</h1>
+      <p>Your saved Christmas creations, on this device.</p>
+      <div id="vaultItems"></div>
+      <button class="secondary" onclick="exportVault()">Export backup</button>
+    </section>
+
+    <section id="homemade" class="page hidden">
+      <h1>The Homemade Corner</h1>
+      <p>Made by hand, given with love.</p>
+      <div id="diyGrid" class="gift-grid"></div>
+    </section>
+
+    <section id="planner" class="page hidden">
+      <h1>Christmas Planner</h1>
+      <div class="paper">
+        <h2>My festive checklist</h2>
+        <div id="checklist"></div>
+        <input id="newTask" placeholder="Add another task">
+        <button onclick="addTask()">+ Add task</button>
+      </div>
+      <div class="paper">
+        <h2>Budget overview</h2>
+        <div id="plannerBudget"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav id="mobileNav"></nav>
+<div id="toast" role="status"></div>
+
+<footer>Christmas Mixer · Made with a little magic ♡</footer>
+
+<script src="gifts.js"></script>
+<script src="artwork.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
+S
