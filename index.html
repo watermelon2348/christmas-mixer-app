@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Mixer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <span>🎀 SECRET SANTA STUDIO 🎀</span>
+  <h1>Christmas <em>Mixer</em></h1>
+  <p>Little gifts. Big Christmas magic.</p>
+</header>
+
+<main>
+  <section id="welcome" class="paper">
+    <div class="illustration">🎁</div>
+    <h2>Make someone's Christmas!</h2>
+    <p>Mix your gift ideas into something thoughtful,
+       personal and perfectly festive.</p>
+    <button onclick="showPage('home')">Let's get started →</button>
+  </section>
+
+  <section id="home" class="paper hidden">
+    <h2>Hi there! ♡</h2>
+    <p>What are we creating today?</p>
+    <div class="tiles">
+      <button onclick="showPage('mixer')">🎁 Create a Mix</button>
+      <button onclick="loadSaved()">💌 Saved Mixes</button>
+      <button onclick="showPage('vibes')">🎀 Vibe Guide</button>
+      <button onclick="showPage('ideas')">✨ Gift Ideas</button>
+    </div>
+  </section>
+
+  <section id="mixer" class="paper hidden">
+    <h2>Create a Gift Mix</h2>
+
+    <label>Who is it for?</label>
+    <input id="recipient" placeholder="Their name">
+
+    <label>Tell us about them</label>
+    <textarea id="interests"
+      placeholder="Books, art, pink, music, puzzles..."></textarea>
+
+    <label>Anything they dislike or cannot use?</label>
+    <input id="dislikes" placeholder="Separate with commas">
+
+    <label>Budget (₹)</label>
+    <input id="budget" type="number" min="0" placeholder="500">
+
+    <label>Your gift ideas</label>
+    <div class="item-entry">
+      <input id="gift" placeholder="Gift name">
+      <input id="price" type="number" min="0" placeholder="₹">
+      <button onclick="addGift()">+</button>
+    </div>
+
+    <div id="giftList"></div>
+    <p id="total">Total: ₹0</p>
+
+    <button onclick="mixGifts()">Mix my gifts! ✨</button>
+    <button class="secondary" onclick="showPage('home')">Back</button>
+  </section>
+
+  <section id="results" class="paper hidden">
+    <h2>Your Christmas Mix!</h2>
+    <div id="recommendations"></div>
+    <button onclick="saveMix()">♡ Save Mix</button>
+    <button class="secondary" onclick="shareMix()">Share Mix</button>
+    <button class="secondary" onclick="showPage('mixer')">Edit Mix</button>
+  </section>
+
+  <section id="saved" class="paper hidden">
+    <h2>Your Secret Santa Vault</h2>
+    <div id="savedList"></div>
+    <button onclick="showPage('home')">Back</button>
+  </section>
+
+  <section id="vibes" class="paper hidden">
+    <h2>The Christmas Vibe Guide</h2>
+    <div id="vibeList"></div>
+    <button onclick="showPage('home')">Back</button>
+  </section>
+
+  <section id="ideas" class="paper hidden">
+    <h2>Little Gift Inspirations</h2>
+    <div id="ideaList"></div>
+    <button onclick="showPage('home')">Back</button>
+  </section>
+</main>
+
+<footer>Made with Christmas magic ♡</footer>
+<script src="script.js"></script>
+</body>
+</html>
