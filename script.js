@@ -902,3 +902,640 @@ function init() {
 }
 
 init();
+
+// ============================================
+// CHRISTMAS MIXER V3 — AI EXPANSION
+// ============================================
+
+const CHRISTMAS_AI_URL =
+  "https://christmas-mixer-api.amor-pasricha.workers.dev/";
+
+const offlineMakeMix = makeMix;
+const offlineAnalyseVibes = analyseVibes;
+const offlineRenderResults = renderResults;
+const offlineAcceptSuggestion = acceptSuggestion;
+
+let aiMixBusy = false;
+let aiVibeBusy = false;
+
+const aiSuggestions = new Map();
+
+// --------------------------------------------
+// FESTIVE LOADING STYLES
+// --------------------------------------------
+
+const aiStyle = document.createElement("style");
+
+aiStyle.textContent = `
+  .ai-loading {
+    padding: 30px;
+    text-align: center;
+    animation: christmasGlow 1.5s infinite;
+  }
+
+  .ai-loading-icon {
+    font-size: 42px;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .ai-label {
+    display: inline-block;
+    background: #e4ebdc;
+    color: #49653c;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+
+  .ai-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+  }
+
+  .ai-colour {
+    background: #f6e8e4;
+    border: 1px solid #d9b8b5;
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+
+  @keyframes christmasGlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-loading {
+      animation: none;
+    }
+  }
+`;
+
+document.head.appendChild(aiStyle);
+
+function christmasLoading(message) {
+  return `
+    <div class="paper ai-loading">
+      <span class="ai-loading-icon">🎄</span>
+      <h2>${esc(message)}</h2>
+      <p>Mixing a little Christmas magic...</p>
+    </div>
+  `;
+}
+
+// --------------------------------------------
+// AI CONNECTION
+// --------------------------------------------
+
+async function requestChristmasAI(payload) {
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    30000
+  );
+
+  try {
+
+    const response = await fetch(CHRISTMAS_AI_URL, {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error("AI temporarily unavailable");
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !data.result) {
+      throw new Error("Invalid AI response");
+    }
+
+    return data.result;
+
+  } finally {
+
+    clearTimeout(timer);
+
+  }
+}
+
+function aiSafeText(value, max = 500) {
+  return typeof value === "string"
+    ? value.trim().slice(0, max)
+    : "";
+}
+
+function suitableAIGift(name) {
+  return !/\b(alcohol|beer|wine|vodka|vape|nicotine|cigarette|firearm|weapon|firework|cannabis|energy drink)\b/i
+    .test(name);
+}
+
+// --------------------------------------------
+// AI MIX MAKER
+// --------------------------------------------
+
+makeMix = async function () {
+
+  if (aiMixBusy) return;
+
+  if (!state.profile.recipient.trim() ||
+      !state.profile.interests.trim()) {
+
+    notify("Add a recipient and their interests first.");
+    go("mixer");
+    return;
+
+  }
+
+  aiMixBusy = true;
+
+  const profile = copy(state.profile);
+  const gifts = copy(state.mix);
+
+  // Generate the offline result first.
+
+  const fallback =
+    generateRecommendations(profile, gifts);
+
+  currentResult = null;
+
+  $("mixResults").innerHTML =
+    christmasLoading("Creating your Christmas Mix");
+
+  go("results");
+
+  try {
+
+    // Recipient name stays on the device.
+    // Do not include personal details in descriptions.
+
+    const ai = await requestChristmasAI({
+
+      mode: "mix",
+
+      interests: profile.interests,
+      dislikes: profile.dislikes,
+      personality: profile.personality,
+      ageGroup: profile.ageGroup,
+      budget: profile.budget,
+
+      gifts: gifts.map(g => ({
+        name: g.name,
+        price: number(g.price) * number(g.qty || 1)
+      }))
+
+    });
+
+    const decisions = {
+      keep: "Keep",
+      consider: "Consider",
+      remove: "Remove",
+      swap: "Swap"
+    };
+
+    const evaluations = Array.isArray(ai.evaluations)
+      ? ai.evaluations
+      : [];
+
+    const evaluated = fallback.evaluated.map(gift => {
+
+      const match = evaluations.find(e =>
+        aiSafeText(e?.name).toLowerCase() ===
+        gift.name.toLowerCase()
+      );
+
+      // Preserve existing suitability checks.
+
+      if (dislikeMatch(gift, profile) ||
+          !suitableAIGift(gift.name)) {
+
+        return {
+          ...gift,
+          status: "Remove",
+          reason: "Matches an excluded or unsuitable gift."
+        };
+
+      }
+
+      if (!match) return gift;
+
+      const decision =
+        aiSafeText(match.decision).toLowerCase();
+
+      return {
+        ...gift,
+
+        status: decisions[decision] || gift.status,
+
+        reason: aiSafeText(match.reason)
+          || gift.reason
+      };
+
+    });
+
+    // Enforce the actual budget locally.
+
+    let retained = evaluated.filter(g =>
+      g.status === "Keep" ||
+      g.status === "Consider"
+    );
+
+    const expensiveFirst = [...retained].sort(
+      (a, b) =>
+        b.price * b.qty - a.price * a.qty
+    );
+
+    let spent = total(retained);
+
+    for (const gift of expensiveFirst) {
+
+      if (spent <= profile.budget) break;
+
+      gift.status = "Swap";
+
+      gift.reason =
+        "Consider a cheaper alternative to stay within budget.";
+
+      spent -= gift.price * gift.qty;
+
+    }
+
+    retained = evaluated.filter(g =>
+      g.status === "Keep" ||
+      g.status === "Consider"
+    );
+
+    // Create new AI gift suggestions.
+
+    aiSuggestions.clear();
+
+    const additions = [];
+
+    let available = Math.max(
+      0,
+      profile.budget - total(retained)
+    );
+
+    const existingNames = new Set(
+      gifts.map(g => g.name.toLowerCase())
+    );
+
+    const suggestions = Array.isArray(ai.suggestions)
+      ? ai.suggestions.slice(0, 12)
+      : [];
+
+    for (const suggestion of suggestions) {
+
+      if (additions.length >= 6) break;
+
+      const name = aiSafeText(suggestion?.name, 100);
+      const price = Number(suggestion?.estimatedPrice);
+
+      if (!name ||
+          !Number.isFinite(price) ||
+          price < 0 ||
+          price > available ||
+          existingNames.has(name.toLowerCase()) ||
+          !suitableAIGift(name)) {
+
+        continue;
+
+      }
+
+      const detected = detectGift(name);
+
+      const category =
+        detected?.category || "Other";
+
+      const group = GIFT_GROUPS.find(
+        g => g.category === category
+      );
+
+      const gift = {
+
+        id: "ai-" + uid(),
+        name,
+        price,
+        qty: 1,
+        category,
+
+        tags: group?.tags || "",
+        vibe: group?.vibe || "",
+        emoji: group?.emoji || "🎁",
+
+        reason: aiSafeText(suggestion.reason),
+        aiGenerated: true
+
+      };
+
+      if (dislikeMatch(gift, profile)) continue;
+
+      additions.push(gift);
+      aiSuggestions.set(gift.id, gift);
+
+      existingNames.add(name.toLowerCase());
+      available -= price;
+
+    }
+
+    currentResult = {
+
+      ...fallback,
+
+      evaluated,
+      retained,
+
+      additions: additions.length
+        ? additions
+        : fallback.additions.filter(g =>
+            g.price <= available
+          ),
+
+      proposedTotal: total(retained),
+
+      aiPowered: true,
+
+      aiSummary: aiSafeText(ai.summary),
+
+      aiWrapping: aiSafeText(ai.wrappingIdea)
+
+    };
+
+    // Avoid showing outdated results after editing.
+
+    if (JSON.stringify(profile) !==
+        JSON.stringify(state.profile) ||
+        JSON.stringify(gifts) !==
+        JSON.stringify(state.mix)) {
+
+      currentResult = null;
+
+      notify("Your draft changed. Mix your gifts again.");
+      go("mixer");
+      return;
+
+    }
+
+    renderResults();
+
+    notify("Your AI Christmas Mix is ready! ♡");
+
+  } catch (error) {
+
+    currentResult = generateRecommendations(
+      state.profile,
+      state.mix
+    );
+
+    currentResult.aiPowered = false;
+
+    renderResults();
+
+    notify("Using the original gift engine for now.");
+
+  } finally {
+
+    aiMixBusy = false;
+
+  }
+
+};
+
+// --------------------------------------------
+// ENHANCED RESULTS
+// --------------------------------------------
+
+renderResults = function () {
+
+  offlineRenderResults();
+
+  if (!currentResult) return;
+
+  const result = currentResult;
+
+  const intro = document.createElement("div");
+
+  intro.className = "paper";
+
+  if (result.aiPowered) {
+
+    intro.innerHTML = `
+      <span class="ai-label">
+        ✨ AI-POWERED CHRISTMAS MIX
+      </span>
+
+      <h2>A little magic, especially for them</h2>
+
+      <p>${esc(result.aiSummary)}</p>
+
+      <h3>🎀 Your personalised wrapping idea</h3>
+
+      <p>${esc(result.aiWrapping)}</p>
+    `;
+
+  } else {
+
+    intro.innerHTML = `
+      <span class="ai-label">
+        ♡ CLASSIC GIFT ENGINE
+      </span>
+
+      <p>
+        AI is unavailable right now.
+        Your original gift recommendations are ready.
+      </p>
+    `;
+
+  }
+
+  $("mixResults").prepend(intro);
+
+  const cards =
+    $("mixResults").querySelectorAll(".gift-grid .gift-card");
+
+  cards.forEach((card, index) => {
+
+    const gift = result.additions[index];
+
+    if (!gift?.reason) return;
+
+    const explanation = document.createElement("p");
+
+    explanation.textContent = gift.reason;
+
+    card.appendChild(explanation);
+
+  });
+
+};
+
+// --------------------------------------------
+// ADD AI SUGGESTIONS TO MIX
+// --------------------------------------------
+
+acceptSuggestion = function (id) {
+
+  const gift = aiSuggestions.get(id);
+
+  if (!gift) {
+
+    offlineAcceptSuggestion(id);
+    return;
+
+  }
+
+  if (total(state.mix) + gift.price >
+      state.profile.budget) {
+
+    notify("Adjust your current gifts before adding this one.");
+    return;
+
+  }
+
+  state.mix.push({
+    ...gift,
+    uid: uid(),
+    qty: 1
+  });
+
+  aiSuggestions.delete(id);
+
+  if (currentResult) {
+
+    currentResult.additions =
+      currentResult.additions.filter(g => g.id !== id);
+
+    currentResult.evaluated.push({
+      ...gift,
+      status: "Keep"
+    });
+
+    currentResult.retained.push(gift);
+
+    currentResult.originalTotal = total(state.mix);
+
+    currentResult.proposedTotal =
+      total(currentResult.retained);
+
+  }
+
+  persist();
+  renderMixItems();
+  renderResults();
+
+  notify("AI gift added to your mix! ♡");
+
+};
+
+// --------------------------------------------
+// AI VIBE FINDER
+// --------------------------------------------
+
+analyseVibes = async function () {
+
+  if (aiVibeBusy) return;
+
+  const description = $("vibeInput").value.trim();
+
+  if (!description) {
+
+    notify("Describe their aesthetic first.");
+    return;
+
+  }
+
+  aiVibeBusy = true;
+
+  $("vibeResults").innerHTML =
+    christmasLoading("Discovering their Christmas aesthetic");
+
+  try {
+
+    const ai = await requestChristmasAI({
+
+      mode: "vibe",
+      description
+
+    });
+
+    const palette = Array.isArray(ai.palette)
+      ? ai.palette.slice(0, 8)
+      : [];
+
+    const gifts = Array.isArray(ai.gifts)
+      ? ai.gifts.slice(0, 10)
+          .filter(g => typeof g === "string")
+          .filter(suitableAIGift)
+      : [];
+
+    $("vibeResults").innerHTML = `
+
+      <div class="paper">
+
+        <span class="ai-label">
+          ✨ AI-POWERED VIBE FINDER
+        </span>
+
+        <h2>${esc(aiSafeText(ai.vibe, 100))}</h2>
+
+        <p>${esc(aiSafeText(ai.description))}</p>
+
+        <h3>Their colour palette</h3>
+
+        <div class="ai-palette">
+
+          ${palette.map(colour => `
+            <span class="ai-colour">
+              ${esc(aiSafeText(colour, 50))}
+            </span>
+          `).join("")}
+
+        </div>
+
+        <h3>🎁 Gifts that match their vibe</h3>
+
+        ${gifts.map(gift => `
+          <div class="recommendation">
+            ${esc(aiSafeText(gift, 150))}
+          </div>
+        `).join("")}
+
+        <h3>🎀 The perfect wrapping</h3>
+
+        <p>${esc(aiSafeText(ai.wrapping))}</p>
+
+      </div>
+
+    `;
+
+    notify("Their Christmas aesthetic is ready!");
+
+  } catch (error) {
+
+    offlineAnalyseVibes();
+
+    notify("Using the classic Vibe Finder for now.");
+
+  } finally {
+
+    aiVibeBusy = false;
+
+  }
+
+};
+
+console.log("Christmas Mixer V3 AI expansion loaded!");
+
